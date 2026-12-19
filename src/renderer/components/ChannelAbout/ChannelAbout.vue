@@ -13,14 +13,14 @@
       />
     </template>
     <template
-      v-if="joined || views !== null || videos !== null || location"
+      v-if="validJoined || validViews || validVideos || location"
     >
       <h2>{{ $t('Channel.About.Details') }}</h2>
       <table
         class="aboutDetails"
       >
         <tr
-          v-if="joined"
+          v-if="validJoined"
         >
           <th
             scope="row"
@@ -30,7 +30,7 @@
           <td>{{ formattedJoined }}</td>
         </tr>
         <tr
-          v-if="views !== null"
+          v-if="validViews"
         >
           <th
             scope="row"
@@ -40,7 +40,7 @@
           <td>{{ formattedViews }}</td>
         </tr>
         <tr
-          v-if="videos !== null"
+          v-if="validVideos"
         >
           <th
             scope="row"
@@ -66,14 +66,14 @@
       </table>
     </template>
     <template
-      v-if="tags.length > 0"
+      v-if="safeTags.length > 0"
     >
       <h2>{{ $t('Channel.About.Tags.Tags') }}</h2>
       <ul
         class="aboutTags"
       >
         <li
-          v-for="tag in tags"
+          v-for="tag in safeTags"
           :key="tag"
           class="aboutTag"
           dir="auto"
@@ -99,12 +99,12 @@
       </ul>
     </template>
     <template
-      v-if="!hideFeaturedChannels && relatedChannels.length > 0"
+      v-if="!hideFeaturedChannels && safeRelatedChannels.length > 0"
     >
       <h2>{{ $t("Channel.About.Featured Channels") }}</h2>
       <FtFlexBox>
         <FtChannelBubble
-          v-for="channel in relatedChannels"
+          v-for="channel in safeRelatedChannels"
           :key="channel.id"
           :channel-id="channel.id"
           :channel-name="channel.name"
@@ -175,13 +175,42 @@ const searchSettings = computed(() => {
   return store.getters.getSearchSettings
 })
 
+const safeTags = computed(() => Array.isArray(props.tags) ? props.tags : [])
+const safeRelatedChannels = computed(() => (
+  Array.isArray(props.relatedChannels) ? props.relatedChannels : []
+))
+const validJoined = computed(() => (
+  Number.isFinite(props.joined) && props.joined > 0
+))
+const validViews = computed(() => (
+  Number.isFinite(props.views) && props.views >= 0
+))
+const validVideos = computed(() => (
+  Number.isFinite(props.videos) && props.videos >= 0
+))
+
 const formattedJoined = computed(() => {
+  if (!validJoined.value) {
+    return ''
+  }
+
   const locales = getLocalesWithFallback(locale.value)
-  return new Intl.DateTimeFormat(locales, { dateStyle: 'long' }).format(props.joined)
+  const timestamp = props.joined < 1e12 ? props.joined * 1000 : props.joined
+  const date = new Date(timestamp)
+
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+
+  return new Intl.DateTimeFormat(locales, { dateStyle: 'long' }).format(date)
 })
 
-const formattedViews = computed(() => formatNumber(props.views))
-const formattedVideos = computed(() => formatNumber(props.videos))
+const formattedViews = computed(() => (
+  props.views === null ? '' : formatNumber(props.views)
+))
+const formattedVideos = computed(() => (
+  props.videos === null ? '' : formatNumber(props.videos)
+))
 </script>
 
 <style scoped src="./ChannelAbout.css" />
